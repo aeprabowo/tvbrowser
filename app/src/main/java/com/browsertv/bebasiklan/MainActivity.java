@@ -55,7 +55,8 @@ public class MainActivity extends Activity {
         root.addView(title);
 
         TextView hint = new TextView(this);
-        hint.setText("Tanpa iklan • Tekan OK untuk membuka • Tahan OK (atau tombol Menu) untuk ubah/hapus");
+        hint.setText("Tekan OK untuk membuka situs • Tahan OK di kotak situs untuk ubah/hapus\n"
+                + "Di dalam situs: arahkan kursor ke tombol \u2630 Menu (kanan atas) lalu OK, atau tahan OK");
         hint.setTextColor(0xFF9AA3B5);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         hint.setPadding(0, dp(4), 0, dp(20));

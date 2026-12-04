@@ -125,12 +125,12 @@ public class BrowserActivity extends Activity {
         menuBtn = new TextView(this);
         menuBtn.setText("\u2630  Menu");
         menuBtn.setTextColor(0xFFFFFFFF);
-        menuBtn.setTextSize(16);
-        menuBtn.setPadding(dp(16), dp(8), dp(16), dp(8));
+        menuBtn.setTextSize(20);
+        menuBtn.setPadding(dp(20), dp(10), dp(20), dp(10));
         android.graphics.drawable.GradientDrawable mb = new android.graphics.drawable.GradientDrawable();
-        mb.setColor(0xB3000000);
+        mb.setColor(0xE63A7BFF);
         mb.setCornerRadius(dp(20));
-        mb.setStroke(dp(1), 0x66FFFFFF);
+        mb.setStroke(dp(2), 0xFFFFFFFF);
         menuBtn.setBackground(mb);
         menuBtn.setFocusable(false);
         menuBtn.setOnClickListener(new View.OnClickListener() {
@@ -142,8 +142,9 @@ public class BrowserActivity extends Activity {
         FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.END);
-        mlp.topMargin = dp(14);
-        mlp.rightMargin = dp(14);
+        // Jarak aman dari tepi layar (banyak TV memotong pinggiran gambar / overscan).
+        mlp.topMargin = dp(28);
+        mlp.rightMargin = dp(48);
         root.addView(menuBtn, mlp);
 
         fullscreenBox = new FrameLayout(this);
