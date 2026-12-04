@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,8 +22,12 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
+          mkdir -p dist
+          cp app/build/outputs/apk/release/*.apk "dist/TV-Browser.apk"
 
-      - uses: actions/upload-artifact@v4
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: BrowserTV-apk
-          path: app/build/outputs/apk/release/*.apk
+          tag_name: v1.${{ github.run_number }}
+          name: TV Browser v1.${{ github.run_number }}
+          files: dist/TV-Browser.apk
