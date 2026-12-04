@@ -48,7 +48,7 @@ public class MainActivity extends Activity {
         root.setPadding(pad, dp(28), pad, pad);
 
         TextView title = new TextView(this);
-        title.setText("Browser TV");
+        title.setText("TV Browser");
         title.setTextColor(0xFFFFFFFF);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -69,6 +69,9 @@ public class MainActivity extends Activity {
 
         scroll.addView(root);
         setContentView(scroll);
+
+        // Periksa versi baru di GitHub setiap kali aplikasi dibuka (diam-diam).
+        if (savedInstanceState == null) Updater.check(this, true);
     }
 
     @Override
@@ -128,6 +131,15 @@ public class MainActivity extends Activity {
             }
         });
         grid.addView(go, tileParams());
+
+        TextView upd = makeTile("Periksa pembaruan", "Versi " + Updater.currentVersionName(this));
+        upd.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Updater.check(MainActivity.this, false);
+            }
+        });
+        grid.addView(upd, tileParams());
 
         int target = Math.max(0, Math.min(focusIndex, grid.getChildCount() - 1));
         grid.getChildAt(target).requestFocus();

@@ -10,15 +10,25 @@ android {
         applicationId 'com.browsertv.bebasiklan'
         minSdk 21
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        // Nomor versi diisi otomatis oleh GitHub Actions (nomor build), dipakai untuk update otomatis.
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName "1.${System.getenv('GITHUB_RUN_NUMBER') ?: '1'}"
+    }
+
+    // Kunci tanda tangan tetap, supaya versi baru bisa memperbarui versi lama.
+    signingConfigs {
+        tv {
+            storeFile file('tvbrowser.jks')
+            storePassword 'tvbrowser123'
+            keyAlias 'tvbrowser'
+            keyPassword 'tvbrowser123'
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            // Agar APK release langsung bisa dipasang, ditandatangani dengan kunci debug.
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.tv
         }
     }
 

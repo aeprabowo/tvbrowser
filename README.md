@@ -1,4 +1,4 @@
-# Browser TV — browser Android TV tanpa iklan
+# TV Browser — browser Android TV tanpa iklan
 
 Browser sederhana untuk Android TV (juga jalan di HP/tablet, Android 5.0 ke atas).
 
@@ -17,7 +17,7 @@ Browser sederhana untuk Android TV (juga jalan di HP/tablet, Android 5.0 ke atas
 |---|---|
 | Arah | Gerakkan kursor (makin lama ditahan makin cepat) |
 | OK | Klik |
-| Tahan OK / Menu | Buka menu (beranda, muat ulang, mode desktop, zoom, dll.) |
+| Tahan OK, atau klik tombol **☰ Menu** di pojok kanan atas | Buka menu (beranda, muat ulang, blokir iklan, dll.) |
 | Back | Halaman sebelumnya; di halaman pertama kembali ke beranda |
 | Channel +/- | Gulir satu layar |
 
@@ -33,6 +33,20 @@ Browser sederhana untuk Android TV (juga jalan di HP/tablet, Android 5.0 ke atas
 Untuk membatalkan: Menu → **Daftar blokir saya**, pilih aturan lalu Hapus.
 
 Di beranda: tekan OK untuk membuka situs, **tahan OK** untuk ubah/hapus/pindah.
+
+## Pembaruan otomatis
+Setiap kali isi repository diubah, GitHub membuat rilis baru. Aplikasi memeriksa rilis terbaru
+setiap kali dibuka, dan menawarkan **Perbarui** jika ada versi baru. Bisa juga lewat kotak
+**Periksa pembaruan** di beranda. Pertama kali, Android meminta izin "pasang aplikasi tak dikenal"
+untuk TV Browser — izinkan sekali saja.
+
+Rilis ditandatangani dengan kunci tetap `app/tvbrowser.jks` supaya versi baru bisa menimpa versi lama.
+Jangan hapus atau ganti file itu.
+
+## Pengalihan iklan saat klik play
+Banyak situs video mengalihkan ke halaman iklan saat tombol play diklik. TV Browser menahan
+pengalihan ke situs lain yang bukan berasal dari link yang Anda klik, lalu bertanya:
+Tetap di halaman ini / Buka / Selalu izinkan / Blokir.
 
 ## Cara membuat file APK
 

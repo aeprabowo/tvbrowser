@@ -170,6 +170,39 @@ public class SiteStore {
         return out;
     }
 
+    // ---- Situs tujuan yang selalu diizinkan (tanpa konfirmasi) ----
+
+    private static final String KEY_TRUSTED_NAV = "trusted_nav";
+
+    public Set<String> getTrustedNav() {
+        return new HashSet<>(prefs.getStringSet(KEY_TRUSTED_NAV, new HashSet<String>()));
+    }
+
+    public void addTrustedNav(String base) {
+        Set<String> set = getTrustedNav();
+        set.add(base);
+        prefs.edit().putStringSet(KEY_TRUSTED_NAV, set).apply();
+    }
+
+    /** "m.video.example.co.id" -> "example.co.id" (perkiraan domain utama). */
+    public static String baseDomain(String host) {
+        if (host == null) return "";
+        host = host.toLowerCase(Locale.ROOT);
+        String[] p = host.split("\\.");
+        if (p.length <= 2) return host;
+        String sld = p[p.length - 2];
+        boolean twoPartTld = p[p.length - 1].length() == 2 && (sld.length() <= 3
+                || sld.equals("gov") || sld.equals("web") || sld.equals("sch"));
+        int keep = twoPartTld ? 3 : 2;
+        if (p.length <= keep) return host;
+        StringBuilder sb = new StringBuilder();
+        for (int i = p.length - keep; i < p.length; i++) {
+            if (sb.length() > 0) sb.append('.');
+            sb.append(p[i]);
+        }
+        return sb.toString();
+    }
+
     // ---- Utilitas URL ----
 
     /** Mengubah teks yang diketik menjadi URL. Jika bukan alamat, dicari di Google. */

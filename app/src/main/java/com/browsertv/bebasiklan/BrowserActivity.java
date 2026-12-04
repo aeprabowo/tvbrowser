@@ -7,6 +7,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Message;
 import android.os.SystemClock;
@@ -70,6 +71,15 @@ public class BrowserActivity extends Activity {
     // Untuk mendeteksi tombol OK yang ditahan (membuka menu)
     private boolean okLongHandled = false;
 
+    // Tombol menu di layar
+    private TextView menuBtn;
+
+    // Pencegah pengalihan ke situs lain (iklan saat klik play, dll.)
+    private volatile String lastLinkHref = "";
+    private volatile long lastLinkTime = 0;
+    private boolean leaveDialogOpen = false;
+    private Set<String> trustedNav;
+
     // Mode "Tunjuk & Blokir"
     private boolean pickMode = false;
 
@@ -83,6 +93,7 @@ public class BrowserActivity extends Activity {
         cursorMode = store.getBool(PREF_CURSOR, true);
         desktopMode = store.getBool(PREF_DESKTOP, false);
         adblockOff = store.getAdblockOffHosts();
+        trustedNav = store.getTrustedNav();
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
@@ -110,6 +121,30 @@ public class BrowserActivity extends Activity {
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         tlp.bottomMargin = dp(30);
         root.addView(toast, tlp);
+
+        menuBtn = new TextView(this);
+        menuBtn.setText("\u2630  Menu");
+        menuBtn.setTextColor(0xFFFFFFFF);
+        menuBtn.setTextSize(16);
+        menuBtn.setPadding(dp(16), dp(8), dp(16), dp(8));
+        android.graphics.drawable.GradientDrawable mb = new android.graphics.drawable.GradientDrawable();
+        mb.setColor(0xB3000000);
+        mb.setCornerRadius(dp(20));
+        mb.setStroke(dp(1), 0x66FFFFFF);
+        menuBtn.setBackground(mb);
+        menuBtn.setFocusable(false);
+        menuBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showMenu();
+            }
+        });
+        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        mlp.topMargin = dp(14);
+        mlp.rightMargin = dp(14);
+        root.addView(menuBtn, mlp);
 
         fullscreenBox = new FrameLayout(this);
         fullscreenBox.setBackgroundColor(0xFF000000);
@@ -152,6 +187,7 @@ public class BrowserActivity extends Activity {
 
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
+        web.addJavascriptInterface(new Bridge(), "TvBridge");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
     }
@@ -177,7 +213,14 @@ public class BrowserActivity extends Activity {
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
-            return handleNavigation(req.getUrl());
+            Uri u = req.getUrl();
+            if (handleNavigation(u)) return true;
+            boolean redirect = Build.VERSION.SDK_INT >= 24 && req.isRedirect();
+            if (req.isForMainFrame() && !redirect && shouldConfirm(u)) {
+                askLeave(u);
+                return true;
+            }
+            return false;
         }
 
         @SuppressWarnings("deprecation")
@@ -235,12 +278,102 @@ public class BrowserActivity extends Activity {
         return true;
     }
 
+    /** Pindah ke situs lain yang BUKAN dari link yang baru saja diklik -> minta konfirmasi. */
+    private boolean shouldConfirm(Uri u) {
+        if (!pageAdblockOn || pageHost.isEmpty()) return false;
+        String s = u.getScheme();
+        if (s == null || !(s.equals("http") || s.equals("https"))) return false;
+        String targetBase = SiteStore.baseDomain(u.getHost());
+        if (targetBase.isEmpty() || targetBase.equals(SiteStore.baseDomain(pageHost))) return false;
+        if (trustedNav.contains(targetBase)) return false;
+        // Pengguna benar-benar mengklik link ke alamat ini -> izinkan.
+        boolean recent = SystemClock.uptimeMillis() - lastLinkTime < 4000;
+        if (recent && !lastLinkHref.isEmpty() && sameTarget(lastLinkHref, u.toString())) return false;
+        return true;
+    }
+
+    private static boolean sameTarget(String a, String b) {
+        String x = a.replaceFirst("#.*$", "").replaceFirst("/$", "");
+        String y = b.replaceFirst("#.*$", "").replaceFirst("/$", "");
+        return x.equals(y);
+    }
+
+    private void askLeave(final Uri u) {
+        blocked.incrementAndGet();
+        final String host = SiteStore.hostOf(u.toString());
+        final String base = SiteStore.baseDomain(u.getHost());
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (leaveDialogOpen) return;
+                leaveDialogOpen = true;
+                String[] items = {
+                        "Tetap di halaman ini (disarankan)",
+                        "Buka " + host,
+                        "Selalu izinkan " + base,
+                        "Blokir " + base,
+                };
+                AlertDialog d = new AlertDialog.Builder(BrowserActivity.this,
+                        android.R.style.Theme_Material_Dialog_Alert)
+                        .setTitle("Situs mencoba membuka " + host)
+                        .setItems(items, new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface di, int which) {
+                                switch (which) {
+                                    case 0:
+                                        showToast("Dicegah. Klik play sekali lagi");
+                                        break;
+                                    case 1:
+                                        web.loadUrl(u.toString());
+                                        break;
+                                    case 2:
+                                        store.addTrustedNav(base);
+                                        trustedNav = store.getTrustedNav();
+                                        web.loadUrl(u.toString());
+                                        break;
+                                    case 3:
+                                        store.setCustomHost(base, true);
+                                        AdBlocker.setCustom(base, true);
+                                        showToast(base + " diblokir. Klik play sekali lagi");
+                                        break;
+                                }
+                            }
+                        })
+                        .create();
+                d.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                    @Override
+                    public void onDismiss(DialogInterface di) {
+                        leaveDialogOpen = false;
+                    }
+                });
+                d.show();
+            }
+        });
+    }
+
+    /** Dipanggil dari halaman web setiap kali ada klik (untuk tahu link mana yang diklik). */
+    private class Bridge {
+        @android.webkit.JavascriptInterface
+        public void onLink(String href) {
+            lastLinkHref = href == null ? "" : href;
+            lastLinkTime = SystemClock.uptimeMillis();
+        }
+    }
+
+    private static final String LINK_LISTENER =
+            "(function(){if(window.__tvlk)return;window.__tvlk=1;"
+            + "document.addEventListener('click',function(e){try{"
+            + "var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;"
+            + "var h=a?a.href:'';if(h&&!/^https?:/i.test(h))h='';"
+            + "TvBridge.onLink(h);}catch(x){}},true);})();";
+
     private void updatePageHost(String url) {
         pageHost = SiteStore.hostOf(url);
         pageAdblockOn = !adblockOff.contains(pageHost);
     }
 
     private void inject() {
+        web.evaluateJavascript(LINK_LISTENER, null);
         if (!pageAdblockOn) return;
         web.evaluateJavascript(AdBlocker.injectScript(), null);
         java.util.List<String> mine = store.selectorsFor(pageHost);
@@ -271,7 +404,13 @@ public class BrowserActivity extends Activity {
                 private void take(Uri uri) {
                     if (done) return;
                     done = true;
-                    if (!handleNavigation(uri)) web.loadUrl(uri.toString());
+                    if (handleNavigation(uri)) {
+                        // diblokir
+                    } else if (shouldConfirm(uri)) {
+                        askLeave(uri);
+                    } else {
+                        web.loadUrl(uri.toString());
+                    }
                     temp.post(new Runnable() {
                         @Override
                         public void run() {
@@ -319,6 +458,7 @@ public class BrowserActivity extends Activity {
             fullscreenBox.addView(view, match());
             fullscreenBox.setVisibility(View.VISIBLE);
             cursor.hideNow();
+            menuBtn.setVisibility(View.GONE);
             web.setVisibility(View.INVISIBLE);
         }
 
@@ -334,6 +474,7 @@ public class BrowserActivity extends Activity {
         fullscreenBox.setVisibility(View.GONE);
         customView = null;
         web.setVisibility(View.VISIBLE);
+        menuBtn.setVisibility(View.VISIBLE);
         if (customCallback != null) customCallback.onCustomViewHidden();
         customCallback = null;
         web.requestFocus();
@@ -395,6 +536,10 @@ public class BrowserActivity extends Activity {
         if (!cursorMode) {
             // Mode tanpa kursor: tombol arah memindah fokus antar-link. Tahan OK = menu.
             if (isOk) {
+                if (!down && !okLongHandled && e.getEventTime() - e.getDownTime() >= 700) {
+                    showMenu();
+                    return true;
+                }
                 if (down && e.getRepeatCount() == 0) okLongHandled = false;
                 if (down && e.getRepeatCount() >= 3 && !okLongHandled) {
                     okLongHandled = true;
@@ -423,6 +568,8 @@ public class BrowserActivity extends Activity {
                     okLongHandled = true;
                     showMenu();
                 }
+            } else if (!okLongHandled && e.getEventTime() - e.getDownTime() >= 700) {
+                showMenu();
             } else if (!okLongHandled) {
                 clickAtCursor();
             }
@@ -488,6 +635,14 @@ public class BrowserActivity extends Activity {
 
     private void clickAtCursor() {
         cursor.poke();
+        android.graphics.Rect r = new android.graphics.Rect();
+        menuBtn.getHitRect(r);
+        r.inset(-dp(6), -dp(6));
+        if (menuBtn.getVisibility() == View.VISIBLE
+                && r.contains((int) cursor.getCursorX(), (int) cursor.getCursorY())) {
+            showMenu();
+            return;
+        }
         if (!web.hasFocus()) web.requestFocus();
         float x = cursor.getCursorX();
         float y = cursor.getCursorY();
