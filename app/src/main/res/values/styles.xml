@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorPrimary">@color/bg</item>
+    </style>
+
+    <color name="bg">#FF12151C</color>
+    <color name="tile">#FF222836</color>
+    <color name="tile_focus">#FF3A7BFF</color>
+    <color name="accent">#FF3A7BFF</color>
+</resources>

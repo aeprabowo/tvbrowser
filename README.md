@@ -1,0 +1,58 @@
+# Browser TV — browser Android TV tanpa iklan
+
+Browser sederhana untuk Android TV (juga jalan di HP/tablet, Android 5.0 ke atas).
+
+## Fitur
+- **Beranda berisi website pilihan Anda** — tambah, ubah, hapus, dan atur urutannya langsung dari TV.
+- **Pemblokir iklan** — permintaan ke ±140 domain iklan/pelacak dibalas kosong, pop-up otomatis diblokir,
+  kotak iklan yang tersisa disembunyikan, dan pengalihan ke Play Store/aplikasi lain dicegah.
+- **Tunjuk & Blokir (pemblokir custom)** — iklan yang masih lolos bisa Anda tunjuk sendiri dengan kursor,
+  lalu disembunyikan atau diblokir domainnya. Aturan tersimpan permanen.
+- **Kursor untuk remote** — tombol arah menggerakkan penunjuk, OK = klik. Di tepi layar, halaman ikut bergulir.
+- Video layar penuh, mode desktop, zoom, tambah halaman ke beranda.
+- Tanpa library pihak ketiga, tanpa izin selain internet.
+
+## Tombol remote
+| Tombol | Fungsi |
+|---|---|
+| Arah | Gerakkan kursor (makin lama ditahan makin cepat) |
+| OK | Klik |
+| Tahan OK / Menu | Buka menu (beranda, muat ulang, mode desktop, zoom, dll.) |
+| Back | Halaman sebelumnya; di halaman pertama kembali ke beranda |
+| Channel +/- | Gulir satu layar |
+
+### Memblokir iklan yang masih muncul
+1. Buka Menu (tahan OK) → **Tunjuk & blokir iklan di layar**.
+2. Gerakkan kursor ke iklan — kotak merah menandai bagian yang akan diblokir.
+3. Tekan OK, lalu pilih:
+   - **Sembunyikan kotak ini** — iklan itu tidak tampil lagi di situs tersebut.
+   - **Blokir domain …** — semua iklan dari domain itu diblokir di semua situs (paling ampuh).
+   - **Area lebih besar / lebih kecil** — jika kotak merah belum pas menutupi iklannya.
+4. Ulangi untuk iklan lain, tekan **Back** jika selesai.
+
+Untuk membatalkan: Menu → **Daftar blokir saya**, pilih aturan lalu Hapus.
+
+Di beranda: tekan OK untuk membuka situs, **tahan OK** untuk ubah/hapus/pindah.
+
+## Cara membuat file APK
+
+### Pilihan A — GitHub (tanpa install apa pun)
+1. Buat repository baru di github.com, lalu unggah seluruh isi folder ini (termasuk folder `.github`).
+2. Buka tab **Actions** → workflow **Build APK** berjalan otomatis (±5 menit).
+3. Setelah selesai, buka hasil build dan unduh **BrowserTV-apk** (file zip berisi APK).
+
+### Pilihan B — Android Studio
+1. Buka folder ini di Android Studio, tunggu proses sync selesai.
+2. Menu **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
+3. APK ada di `app/build/outputs/apk/`.
+
+## Memasang di TV
+- Kirim APK ke TV dengan aplikasi **Send Files to TV**, flashdisk, atau aplikasi **Downloader**.
+- Di TV: **Setelan → Privasi/Keamanan → Sumber tidak dikenal**, izinkan aplikasi pengelola file yang dipakai.
+- Buka file APK, pilih Pasang. Aplikasi muncul di daftar aplikasi TV dengan nama **Browser TV**.
+
+## Catatan
+- Iklan video YouTube dilayani dari server YouTube sendiri, jadi tidak bisa diblokir lewat daftar domain.
+  Aplikasi mencoba melewatinya otomatis, tapi hasilnya tidak selalu berhasil.
+- Jika sebuah situs jadi rusak, buka Menu → **Matikan pemblokir iklan di situs ini**.
+- Untuk menambah domain yang diblokir, edit `app/src/main/assets/adhosts.txt` lalu build ulang.

@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.browsertv.bebasiklan'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.browsertv.bebasiklan'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Agar APK release langsung bisa dipasang, ditandatangani dengan kunci debug.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+// Tidak ada library tambahan: aplikasi hanya memakai komponen bawaan Android.
