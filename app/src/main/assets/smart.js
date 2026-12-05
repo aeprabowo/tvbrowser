@@ -21,8 +21,18 @@
     } catch (e) { return false; }
   }
 
+  /* Jangan pernah menyembunyikan verifikasi (Cloudflare, reCAPTCHA, hCaptcha). */
+  var SAFE = /challenges\.cloudflare\.com|turnstile|recaptcha|hcaptcha|captcha/i;
+  function isSafe(el) {
+    if (SAFE.test((el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : ''))) return true;
+    var fr = el.tagName === 'IFRAME' ? [el] : el.querySelectorAll('iframe,script');
+    for (var i = 0; i < fr.length; i++) if (SAFE.test(fr[i].src || '')) return true;
+    return !!el.querySelector('.cf-turnstile,[data-sitekey],input[name="cf-turnstile-response"]');
+  }
+
   function hide(el) {
     if (!el || el.__tvh || el === document.body || el === document.documentElement) return;
+    if (isSafe(el)) { el.__tvok = 1; return; }
     el.__tvh = 1;
     el.style.setProperty('display', 'none', 'important');
   }
@@ -48,7 +58,55 @@
     return t;
   }
 
+  function hasMedia(el) {
+    if (el.querySelector('img,video,iframe,canvas,picture,svg image')) return true;
+    var list = [el].concat([].slice.call(el.querySelectorAll('div,span,a,i')).slice(0, 30));
+    for (var i = 0; i < list.length; i++) {
+      var bg = getComputedStyle(list[i]).backgroundImage;
+      if (bg && bg !== 'none' && bg.indexOf('url(') >= 0) return true;
+    }
+    return false;
+  }
+
+  /* Iklan kecil yang melayang di pojok/tepi layar (gif bulat, banner mengambang, dll.). */
+  function floatingAd(el) {
+    var r = el.getBoundingClientRect();
+    var vw = innerWidth, vh = innerHeight;
+    if (r.width < 24 || r.height < 24) return false;
+    var small = r.width <= vw * 0.35 && r.height <= vh * 0.45 && r.width * r.height <= vw * vh * 0.09;
+    if (!small) return false;
+    var nearEdge = r.bottom >= vh * 0.55 || r.right >= vw * 0.8 || r.left <= vw * 0.2;
+    var inHeader = r.top < vh * 0.15;
+    if (!nearEdge || inHeader) return false;
+    if (el.querySelector('input,textarea,select,nav,video[controls]')) return false;
+    if (el.querySelectorAll('a').length > 3) return false; // menu navigasi situs
+    return hasMedia(el);
+  }
+
+  function scanFloating() {
+    var els = document.querySelectorAll('body div, body a, body aside, body section, body span, body ins');
+    for (var i = 0; i < els.length && i < 5000; i++) {
+      var el = els[i];
+      if (el.__tvh || el.__tvfx) continue;
+      var pos = el.style.position || '';
+      if (pos !== 'fixed' && pos !== 'sticky') {
+        var cs = getComputedStyle(el);
+        pos = cs.position;
+        if (pos !== 'fixed' && pos !== 'sticky') continue;
+      }
+      el.__tvfx = 1; // sudah diperiksa
+      if (floatingAd(el)) hide(el);
+      else el.__tvfx = 0; // ukuran bisa berubah, periksa lagi nanti
+    }
+  }
+
   function scan() {
+    // Pemeriksaan iklan melayang lebih berat, jadi paling sering tiap 3 detik.
+    var now = Date.now();
+    if (!window.__tvfloatT || now - window.__tvfloatT > 3000) {
+      window.__tvfloatT = now;
+      try { scanFloating(); } catch (e) {}
+    }
     try {
       var links = document.querySelectorAll('a[href]');
       for (var i = 0; i < links.length && i < 3000; i++) {
