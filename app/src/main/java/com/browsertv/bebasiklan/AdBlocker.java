@@ -22,6 +22,11 @@ public class AdBlocker {
     /** Domain yang diblokir sendiri oleh pengguna lewat mode "Tunjuk & Blokir". */
     private static final Set<String> CUSTOM = Collections.synchronizedSet(new HashSet<String>());
     private static boolean loaded = false;
+    private static String smartJs = "";
+
+    /** Nama domain khas situs judi online (dipakai untuk banner iklan judi). */
+    private static final java.util.regex.Pattern GAMBLING_HOST = java.util.regex.Pattern.compile(
+            "(^|[.-])(qq\\d{2,}[a-z0-9-]*|[a-z0-9-]*(slot|gacor|togel|maxwin|sbobet)[a-z0-9-]*|casino[a-z0-9-]*)\\.");
 
     public static void setCustom(String host, boolean blocked) {
         if (blocked) CUSTOM.add(host); else CUSTOM.remove(host);
@@ -30,6 +35,16 @@ public class AdBlocker {
     public static synchronized void init(Context ctx) {
         if (loaded) return;
         CUSTOM.addAll(new SiteStore(ctx).getCustomHosts());
+        try {
+            java.io.InputStream in = ctx.getAssets().open("smart.js");
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            in.close();
+            smartJs = bo.toString("UTF-8");
+        } catch (Exception ignored) {
+        }
         try {
             BufferedReader r = new BufferedReader(new InputStreamReader(
                     ctx.getAssets().open("adhosts.txt"), "UTF-8"));
@@ -52,6 +67,7 @@ public class AdBlocker {
     public static boolean isAdHost(String host) {
         if (host == null) return false;
         host = host.toLowerCase(Locale.ROOT);
+        if (GAMBLING_HOST.matcher(host).find()) return true;
         while (true) {
             if (HOSTS.contains(host) || CUSTOM.contains(host)) return true;
             int dot = host.indexOf('.');
@@ -98,6 +114,6 @@ public class AdBlocker {
                 + "var p=document.querySelector('.ad-showing video');"
                 + "if(p&&isFinite(p.duration)){p.muted=true;p.currentTime=p.duration;}"
                 + "}catch(e){}},500);}"
-                + "}catch(e){}})();";
+                + "}catch(e){}})();" + smartJs;
     }
 }

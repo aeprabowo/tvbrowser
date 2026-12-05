@@ -28,9 +28,8 @@ import java.util.List;
 /** Layar beranda: kotak-kotak website pilihan pengguna. */
 public class MainActivity extends Activity {
 
-    private static final int COLUMNS = 4;
-
     private SiteStore store;
+    private boolean tv;
     private GridLayout grid;
     private int focusIndex = 0;
 
@@ -38,32 +37,35 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         store = new SiteStore(this);
+        tv = Ui.isTv(this);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(40);
-        root.setPadding(pad, dp(28), pad, pad);
+        int pad = dp(tv ? 40 : 14);
+        root.setPadding(pad, dp(tv ? 28 : 16), pad, pad);
 
         TextView title = new TextView(this);
         title.setText("TV Browser");
         title.setTextColor(0xFFFFFFFF);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, tv ? 30 : 24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView hint = new TextView(this);
-        hint.setText("Tekan OK untuk membuka situs • Tahan OK di kotak situs untuk ubah/hapus\n"
-                + "Di dalam situs: arahkan kursor ke tombol \u2630 Menu (kanan atas) lalu OK, atau tahan OK");
+        hint.setText(tv
+                ? "Tekan OK untuk membuka situs • Tahan OK di kotak situs untuk ubah/hapus\n"
+                + "Di dalam situs: arahkan kursor ke tombol \u2630 Menu (kanan atas) lalu OK, atau tahan OK"
+                : "Ketuk untuk membuka • Tekan lama untuk ubah/hapus • Di dalam situs ketuk tombol \u2630");
         hint.setTextColor(0xFF9AA3B5);
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, tv ? 14 : 13);
         hint.setPadding(0, dp(4), 0, dp(20));
         root.addView(hint);
 
         grid = new GridLayout(this);
-        grid.setColumnCount(COLUMNS);
+        grid.setColumnCount(Ui.columns(this, tv ? 200 : 150));
         grid.setUseDefaultMargins(false);
         root.addView(grid, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -73,6 +75,13 @@ public class MainActivity extends Activity {
 
         // Periksa versi baru di GitHub setiap kali aplikasi dibuka (diam-diam).
         if (savedInstanceState == null) Updater.check(this, true);
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        grid.setColumnCount(Ui.columns(this, tv ? 200 : 150));
+        buildGrid();
     }
 
     @Override
@@ -115,6 +124,15 @@ public class MainActivity extends Activity {
             grid.addView(tile, tileParams());
         }
 
+        TextView live = makeTile("\uD83D\uDCFA TV Live", "Channel TV dari playlist");
+        live.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, TvActivity.class));
+            }
+        });
+        grid.addView(live, tileParams());
+
         TextView add = makeTile("+ Tambah situs", "Simpan website favorit");
         add.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -155,7 +173,7 @@ public class MainActivity extends Activity {
         sp.setSpan(new ForegroundColorSpan(0xFFC9D1E0), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         t.setText(sp);
         t.setTextColor(0xFFFFFFFF);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, tv ? 20 : 16);
         t.setGravity(Gravity.CENTER);
         t.setMaxLines(3);
         t.setBackgroundResource(R.drawable.tile_bg);
@@ -179,8 +197,8 @@ public class MainActivity extends Activity {
                 GridLayout.spec(GridLayout.UNDEFINED),
                 GridLayout.spec(GridLayout.UNDEFINED, 1f));
         lp.width = 0;
-        lp.height = dp(120);
-        int m = dp(10);
+        lp.height = dp(tv ? 120 : 92);
+        int m = dp(tv ? 10 : 6);
         lp.setMargins(m, m, m, m);
         return lp;
     }

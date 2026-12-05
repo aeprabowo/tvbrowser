@@ -51,6 +51,12 @@ public class CursorView extends View {
     public float getCursorX() { return x; }
     public float getCursorY() { return y; }
 
+    public void setPosition(float nx, float ny) {
+        x = Math.max(0, Math.min(getWidth() - 1, nx));
+        y = Math.max(0, Math.min(getHeight() - 1, ny));
+        poke();
+    }
+
     /** Menggeser kursor. Mengembalikan sisa geseran yang melewati tepi layar (untuk scroll). */
     public float[] moveBy(float dx, float dy) {
         float nx = x + dx, ny = y + dy;

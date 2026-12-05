@@ -73,6 +73,7 @@ public class BrowserActivity extends Activity {
 
     // Tombol menu di layar
     private TextView menuBtn;
+    private boolean tv;
 
     // Pencegah pengalihan ke situs lain (iklan saat klik play, dll.)
     private volatile String lastLinkHref = "";
@@ -90,7 +91,9 @@ public class BrowserActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         AdBlocker.init(this);
         store = new SiteStore(this);
-        cursorMode = store.getBool(PREF_CURSOR, true);
+        tv = Ui.isTv(this);
+        // Di HP layar sentuh dipakai langsung, jadi kursor default mati.
+        cursorMode = store.getBool(PREF_CURSOR, tv);
         desktopMode = store.getBool(PREF_DESKTOP, false);
         adblockOff = store.getAdblockOffHosts();
         trustedNav = store.getTrustedNav();
@@ -123,14 +126,27 @@ public class BrowserActivity extends Activity {
         root.addView(toast, tlp);
 
         menuBtn = new TextView(this);
-        menuBtn.setText("\u2630  Menu");
-        menuBtn.setTextColor(0xFFFFFFFF);
-        menuBtn.setTextSize(20);
-        menuBtn.setPadding(dp(20), dp(10), dp(20), dp(10));
         android.graphics.drawable.GradientDrawable mb = new android.graphics.drawable.GradientDrawable();
-        mb.setColor(0xE63A7BFF);
-        mb.setCornerRadius(dp(20));
-        mb.setStroke(dp(2), 0xFFFFFFFF);
+        menuBtn.setTextColor(0xFFFFFFFF);
+        if (tv) {
+            menuBtn.setText("\u2630  Menu");
+            menuBtn.setTextSize(20);
+            menuBtn.setPadding(dp(20), dp(10), dp(20), dp(10));
+            mb.setColor(0xE63A7BFF);
+            mb.setCornerRadius(dp(20));
+            mb.setStroke(dp(2), 0xFFFFFFFF);
+        } else {
+            // HP: tombol bulat kecil, agak transparan, tidak menutupi tombol situs.
+            menuBtn.setText("\u2630");
+            menuBtn.setTextSize(18);
+            menuBtn.setGravity(Gravity.CENTER);
+            menuBtn.setMinWidth(dp(42));
+            menuBtn.setMinHeight(dp(42));
+            mb.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            mb.setColor(0x993A7BFF);
+            mb.setStroke(dp(1), 0x99FFFFFF);
+            menuBtn.setAlpha(0.85f);
+        }
         menuBtn.setBackground(mb);
         menuBtn.setFocusable(false);
         menuBtn.setOnClickListener(new View.OnClickListener() {
@@ -139,12 +155,19 @@ public class BrowserActivity extends Activity {
                 showMenu();
             }
         });
-        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.END);
-        // Jarak aman dari tepi layar (banyak TV memotong pinggiran gambar / overscan).
-        mlp.topMargin = dp(28);
-        mlp.rightMargin = dp(48);
+        FrameLayout.LayoutParams mlp;
+        if (tv) {
+            mlp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP | Gravity.END);
+            // Jarak aman dari tepi layar (banyak TV memotong pinggiran gambar / overscan).
+            mlp.topMargin = dp(28);
+            mlp.rightMargin = dp(48);
+        } else {
+            mlp = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.BOTTOM | Gravity.END);
+            mlp.bottomMargin = dp(110); // di atas menu bawah milik situs
+            mlp.rightMargin = dp(10);
+        }
         root.addView(menuBtn, mlp);
 
         fullscreenBox = new FrameLayout(this);
@@ -783,8 +806,25 @@ public class BrowserActivity extends Activity {
         cursor.setVisibility(View.VISIBLE);
         cursor.poke();
         web.requestFocus();
-        showToast("Arahkan kursor ke iklan, tekan OK. Back = selesai");
+        showToast(tv ? "Arahkan kursor ke iklan, tekan OK. Back = selesai"
+                : "Ketuk iklan yang ingin diblokir. Back = selesai");
         pickHighlight(true);
+    }
+
+    /** Di HP: mode Tunjuk & Blokir memakai sentuhan, bukan kursor. */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (pickMode && customView == null) {
+            if (ev.getActionMasked() == MotionEvent.ACTION_UP) {
+                int[] loc = new int[2];
+                cursor.getLocationOnScreen(loc);
+                cursor.setPosition(ev.getRawX() - loc[0], ev.getRawY() - loc[1]);
+                pickHighlight(true);
+                pickChoose();
+            }
+            return true;
+        }
+        return super.dispatchTouchEvent(ev);
     }
 
     private void stopPick() {

@@ -34,6 +34,14 @@ Untuk membatalkan: Menu → **Daftar blokir saya**, pilih aturan lalu Hapus.
 
 Di beranda: tekan OK untuk membuka situs, **tahan OK** untuk ubah/hapus/pindah.
 
+## TV Live
+Kotak **📺 TV Live** di beranda membuka daftar channel TV dari playlist M3U.
+- Bawaan: playlist Free-TV (channel gratis resmi), grup **Indonesia** dipilih otomatis.
+- Aplikasi mengecek setiap channel dulu; hanya channel yang aktif yang ditampilkan
+  (hasil cek disimpan 6 jam, tekan ⟳ Cek ulang untuk memeriksa lagi).
+- ⚙ Kelola playlist: tambah/hapus playlist sendiri (URL .m3u/.m3u8, link gist juga bisa).
+- Di pemutar: ▲/▼ atau Channel +/- = ganti channel, OK = tampilkan kontrol, Back = kembali.
+
 ## Pembaruan otomatis
 Setiap kali isi repository diubah, GitHub membuat rilis baru. Aplikasi memeriksa rilis terbaru
 setiap kali dibuka, dan menawarkan **Perbarui** jika ada versi baru. Bisa juga lewat kotak

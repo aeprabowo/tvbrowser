@@ -43,4 +43,11 @@ android {
     }
 }
 
-// Tidak ada library tambahan: aplikasi hanya memakai komponen bawaan Android.
+dependencies {
+    // ExoPlayer (Media3) untuk memutar siaran TV live (HLS/DASH)
+    def media3 = '1.4.1'
+    implementation "androidx.media3:media3-exoplayer:$media3"
+    implementation "androidx.media3:media3-exoplayer-hls:$media3"
+    implementation "androidx.media3:media3-exoplayer-dash:$media3"
+    implementation "androidx.media3:media3-ui:$media3"
+}
