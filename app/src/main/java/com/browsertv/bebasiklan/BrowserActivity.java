@@ -74,6 +74,7 @@ public class BrowserActivity extends Activity {
     // Tombol menu di layar
     private TextView menuBtn;
     private boolean tv;
+    private static boolean menuHintShown = false;
 
     // Pencegah pengalihan ke situs lain (iklan saat klik play, dll.)
     private volatile String lastLinkHref = "";
@@ -129,12 +130,14 @@ public class BrowserActivity extends Activity {
         android.graphics.drawable.GradientDrawable mb = new android.graphics.drawable.GradientDrawable();
         menuBtn.setTextColor(0xFFFFFFFF);
         if (tv) {
-            menuBtn.setText("\u2630  Menu");
+            // TV: tab ramping di tepi kiri layar (bagian tengah), jarang menutupi menu situs.
+            menuBtn.setText("\u2630");
             menuBtn.setTextSize(20);
-            menuBtn.setPadding(dp(20), dp(10), dp(20), dp(10));
-            mb.setColor(0xE63A7BFF);
-            mb.setCornerRadius(dp(20));
-            mb.setStroke(dp(2), 0xFFFFFFFF);
+            menuBtn.setGravity(Gravity.CENTER);
+            mb.setColor(0xCC3A7BFF);
+            mb.setCornerRadii(new float[]{0, 0, dp(14), dp(14), dp(14), dp(14), 0, 0});
+            mb.setStroke(dp(1), 0x99FFFFFF);
+            menuBtn.setAlpha(0.55f);
         } else {
             // HP: tombol bulat kecil, agak transparan, tidak menutupi tombol situs.
             menuBtn.setText("\u2630");
@@ -157,12 +160,9 @@ public class BrowserActivity extends Activity {
         });
         FrameLayout.LayoutParams mlp;
         if (tv) {
-            mlp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.TOP | Gravity.END);
-            // Jarak aman dari tepi layar (banyak TV memotong pinggiran gambar / overscan).
-            mlp.topMargin = dp(28);
-            mlp.rightMargin = dp(48);
+            mlp = new FrameLayout.LayoutParams(dp(34), dp(70), Gravity.CENTER_VERTICAL | Gravity.START);
+            // Sedikit masuk dari tepi, karena banyak TV memotong pinggiran gambar (overscan).
+            mlp.leftMargin = dp(18);
         } else {
             mlp = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.BOTTOM | Gravity.END);
             mlp.bottomMargin = dp(110); // di atas menu bawah milik situs
@@ -178,6 +178,10 @@ public class BrowserActivity extends Activity {
         setContentView(root);
 
         setupWebView();
+        if (tv && !menuHintShown) {
+            menuHintShown = true;
+            showToast("Menu: arahkan kursor ke tab \u2630 di tepi kiri layar, atau tahan OK");
+        }
         applyCursorMode(false);
 
         String url = getIntent().getStringExtra(EXTRA_URL);
@@ -211,13 +215,22 @@ public class BrowserActivity extends Activity {
 
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
-        web.addJavascriptInterface(new Bridge(), "TvBridge");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
     }
 
+    /** UA desktop dengan versi Chrome yang sama seperti WebView ini (versi yang tidak cocok bisa
+     *  membuat verifikasi Cloudflare gagal). */
+    private String desktopUa() {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/([0-9.]+)").matcher(
+                defaultUa == null ? "" : defaultUa);
+        String ver = m.find() ? m.group(1) : "124.0.0.0";
+        String major = ver.contains(".") ? ver.substring(0, ver.indexOf('.')) + ".0.0.0" : ver;
+        return DESKTOP_UA.replace("Chrome/124.0.0.0", "Chrome/" + major);
+    }
+
     private void applyUserAgent() {
-        web.getSettings().setUserAgentString(desktopMode ? DESKTOP_UA : defaultUa);
+        web.getSettings().setUserAgentString(desktopMode ? desktopUa() : null);
     }
 
     // ------------------------------------------------------------------
@@ -375,21 +388,12 @@ public class BrowserActivity extends Activity {
         });
     }
 
-    /** Dipanggil dari halaman web setiap kali ada klik (untuk tahu link mana yang diklik). */
-    private class Bridge {
-        @android.webkit.JavascriptInterface
-        public void onLink(String href) {
-            lastLinkHref = href == null ? "" : href;
-            lastLinkTime = SystemClock.uptimeMillis();
-        }
-    }
-
     private static final String LINK_LISTENER =
             "(function(){if(window.__tvlk)return;window.__tvlk=1;"
             + "document.addEventListener('click',function(e){try{"
             + "var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;"
             + "var h=a?a.href:'';if(h&&!/^https?:/i.test(h))h='';"
-            + "TvBridge.onLink(h);}catch(x){}},true);})();";
+            + "console.debug('__tvlink:'+h);}catch(x){}},true);})();";
 
     private void updatePageHost(String url) {
         pageHost = SiteStore.hostOf(url);
@@ -405,6 +409,18 @@ public class BrowserActivity extends Activity {
     }
 
     private class Chrome extends WebChromeClient {
+
+        /** Menerima info link yang diklik dari halaman (lewat console, tanpa objek Java di halaman). */
+        @Override
+        public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+            String msg = m.message();
+            if (msg != null && msg.startsWith("__tvlink:")) {
+                lastLinkHref = msg.substring(9);
+                lastLinkTime = SystemClock.uptimeMillis();
+                return true;
+            }
+            return super.onConsoleMessage(m);
+        }
 
         @Override
         public void onProgressChanged(WebView view, int p) {
@@ -619,6 +635,13 @@ public class BrowserActivity extends Activity {
             float sx = over[0] != 0 ? Math.signum(over[0]) * step * 3 : 0;
             float sy = over[1] != 0 ? Math.signum(over[1]) * step * 3 : 0;
             scrollAtCursor(sx, sy);
+        }
+        if (tv && menuBtn != null) {
+            android.graphics.Rect r = new android.graphics.Rect();
+            menuBtn.getHitRect(r);
+            r.inset(-dp(6), -dp(6));
+            boolean onMenu = r.contains((int) cursor.getCursorX(), (int) cursor.getCursorY());
+            menuBtn.setAlpha(onMenu ? 1f : 0.55f);
         }
         if (pickMode) {
             pickHighlight(true);
